@@ -3,7 +3,7 @@
 Weekly, read-only inventory of every VICARIUS machine that keeps every install, by a
 person or an agent, in the right place on both computers.
 
-- Tags: utility | Version: 1.0.0 | Status: active | Owner: Lauren K Olinger
+- Tags: utility | Version: 1.0.1 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -56,7 +56,7 @@ call.
 ## Parameters
 
 `module.yaml` declares no `parameters:` block, so the module's page on the desktop
-shows no parameter fields. `collect.py` takes two command-line flags instead; see How
+shows no parameter fields. `collect.py` takes four command-line flags instead; see How
 to run it, From the CLI.
 
 ## Outputs and data-dictionary entries
@@ -77,28 +77,34 @@ describes what each part flags. `machine_census_context` adds each host's OS, CP
 GPU, mounts, Metashape version and Ollama models to the install-location reference.
 Each output has a draft data-dictionary descriptor, linked in the table.
 `module.yaml` sets `eml: false` on all three, and no metadata sidecar is written
-beside them: the census runs from a terminal or from cron, never through the VICARIUS
-runner (see How to run it).
+beside them: their path templates start at the module's own folder, not at a folder
+the VICARIUS runner fills in such as `${output_dir}`.
 
 ## How to run it
 
 ### From the UI
 
-`module.yaml` declares no `ui:` block, so `/modules/machine_census` renders the
-desktop's generic module-runner page (`vicarius_ui_os/templates/module.html`): the
-description, a Manual link to this README, an empty input-directory field and an
-empty output-directory field (the page shows both by default; module.yaml declares
-no inputs and maps neither field to a script flag, so anything typed there has no
-effect on the run), and a Run output console. The page renders no table of this
-module's outputs and gives no way to open or view `DRIFT_REPORT.md`,
-`MACHINE_CONTEXT.md` or `latest.json` from the desktop; reading a result means
-opening the file on disk, since the Manual link only reproduces the outputs table
-above as documentation, not a live view of the files themselves. Pressing Run or Run
-in terminal on that page currently fails regardless: `module.yaml`'s `cli` block sets
-`entrypoint` and `post_run`, and the desktop's job runner (`vicarius_ui_os/runner.py`)
-requires a `main_script` key that this `module.yaml` does not set. The page returns
-the error "module 'machine_census' has no cli.main_script defined." Use the CLI below
-until that gap closes.
+`/modules/machine_census` renders the desktop's generic module-runner page
+(`vicarius_ui_os/templates/module.html`): the description, a Manual link to this
+README, one Hosts folder field (the `ui:` block in `module.yaml` hides the input
+field, since the census reads no input folder), the Purpose field and a Run output console.
+Type the clone's hosts folder,
+`/mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo/data/hosts`,
+enter a Purpose, and press Run (in page) or Run in terminal. Both launch the weekly
+cron's chain in one command, through the `cli.flag_map` in `module.yaml`:
+
+```
+python3 collect.py --out <Hosts folder> --purpose "<purpose>" --report
+```
+
+`collect.py` writes this machine's snapshot into the Hosts folder, then `--report`
+rewrites `data/DRIFT_REPORT.md` and `data/MACHINE_CONTEXT.md` from every host's
+`latest.json` there. Any other folder stops the run before anything is collected (see
+Gotchas and troubleshooting). The page renders no table of this module's outputs and
+gives no way to open or view `DRIFT_REPORT.md`, `MACHINE_CONTEXT.md` or `latest.json`
+from the desktop; reading a result means opening the file on disk, since the Manual
+link only reproduces the outputs table above as documentation, not a live view of
+the files themselves.
 
 ### From the CLI
 
@@ -111,7 +117,7 @@ absolute path as shown, which is also what `install_schedule.sh` installs into c
 
 ```
 cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
-/usr/bin/python3 collect.py [--out DIR] [--quiet]
+/usr/bin/python3 collect.py [--out DIR] [--quiet] [--purpose TEXT] [--report]
 /usr/bin/python3 report.py
 ```
 
@@ -121,6 +127,12 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
   Defaults to `data/hosts` inside the clone.
 - `--quiet`: suppress the one-line summary `collect.py` otherwise prints after
   writing the snapshot.
+- `--purpose TEXT`: why the run exists; printed before the summary line unless
+  `--quiet` is given. A desktop run passes the form's Purpose here.
+- `--report`: after the snapshot, run `report.py`'s step in the same process, so
+  one command does what the cron line's two do; the exit status is then the
+  report's. It needs `--out` to be the default `data/hosts` (the only folder
+  `report.py` reads) and stops with exit status 2, before collecting, for any other.
 
 `report.py` takes no flags. It reads every `data/hosts/<host>/latest.json` present
 (each machine ends up holding every host's snapshot once Synology Drive, the
@@ -181,7 +193,7 @@ empty string, separately, whenever the `subprocess.run` call itself raises a Pyt
 exception rather than completing, which includes a timeout. Either way a missing
 tool never crashes the run; it shows up as `"absent"` in the snapshot instead.
 `main()` writes the result to `<out>/<hostname>/census_<date>.json` and
-`<out>/<hostname>/latest.json`.
+`<out>/<hostname>/latest.json`, then, with `--report`, calls `report.main()`.
 
 `report.py`'s `load_hosts()` globs every `data/hosts/*/latest.json` in the clone
 (every machine ends up holding every host's snapshot because Synology Drive syncs the
@@ -219,9 +231,10 @@ the snapshot records `"gpu": {"cards": "none", ...}`.
   the drift report and `MACHINE_CONTEXT.md` describe the machines as they were then.
   `bash install_schedule.sh` on each machine starts the weekly runs; until then, run
   `collect.py` and `report.py` by hand before relying on either file.
-- The module page's Run and Run in terminal buttons fail with "module
-  'machine_census' has no cli.main_script defined." Run `collect.py` and `report.py`
-  from a terminal instead (see How to run it, From the CLI).
+- A desktop run, or `collect.py --report`, given any folder other than the clone's
+  `data/hosts` stops with exit status 2 before it collects anything; its message
+  names the folder to give instead, the only one the drift report reads. Type the
+  path the Hosts folder tooltip names.
 - `install_schedule.sh` is not executable in this clone; `./install_schedule.sh` fails
   with a permission error. Run `bash install_schedule.sh` instead.
 - `report.py` exits 1 with "no snapshots found; run collect.py first" when
@@ -250,8 +263,9 @@ Inputs live nowhere but the machine itself. Outputs live under this clone, at
 `github_repo/data/hosts/<hostname>/` (one folder per machine, holding `latest.json`
 and dated `census_YYYY-MM-DD.json` copies) and directly under `github_repo/data/`
 (`DRIFT_REPORT.md`, `MACHINE_CONTEXT.md`). This module does not use the platform's
-`inprocess/run_*/project.json` run-state convention: it keeps no run folders, and
-`vicarius/modules/machine_census/inprocess/` stays empty.
+`inprocess/run_*/project.json` run-state convention: every census rewrites the same
+files under `data/`, and the processing log already records each desktop run, so it
+keeps no run folders and `vicarius/modules/machine_census/inprocess/` stays empty.
 
 The clone path below, `/mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo`,
 is confirmed only on vicar-mainframe. `collect.py` declares that `vicarius_drive`

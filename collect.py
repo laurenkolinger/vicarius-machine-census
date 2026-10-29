@@ -4,14 +4,19 @@
 Writes data/hosts/<hostname>/census_<date>.json and latest.json. Runs on any
 VICARIUS machine with python3 stdlib alone; every probe is optional and fails
 soft so a missing tool yields "absent", never a crash. Synology Drive syncs the
-per-host snapshots between machines; report.py renders the combined drift view.
+per-host snapshots between machines; report.py renders the combined drift view,
+and --report runs it right after the snapshot (the desktop launch passes it).
 """
 import argparse, json, os, re, subprocess, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import report
+
 SCHEMA_VERSION = "1.0.0"
 AST = ZoneInfo("America/St_Thomas")
+# The hosts folder report.py reads; --report is refused for any other.
+DEFAULT_HOSTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "hosts")
 
 
 def sh(cmd, timeout=25):
@@ -117,12 +122,29 @@ def collect():
     return d
 
 
-def main():
+def main(argv=None):
+    """Write this machine's snapshot, then the two reports when --report is given.
+
+    Parameters:
+        argv: the command line without the program name; sys.argv when None.
+    Returns:
+        0 once the snapshot is written; with --report, report.main()'s exit
+        code. argparse exits with status 2 on a bad command line, including
+        --report with a hosts folder other than DEFAULT_HOSTS_DIR, the only
+        folder report.py reads; nothing is collected then.
+    """
     ap = argparse.ArgumentParser(description="Machine Census read-only collector")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "hosts"),
-                    help="hosts output dir (default: module data/hosts)")
+    ap.add_argument("--out", default=DEFAULT_HOSTS_DIR, help="hosts output dir (default: module data/hosts)")
     ap.add_argument("--quiet", action="store_true", help="suppress summary line")
-    a = ap.parse_args()
+    ap.add_argument("--purpose", default="", help="why this run exists; printed before the summary line")
+    ap.add_argument("--report", action="store_true",
+                    help="then write data/DRIFT_REPORT.md and data/MACHINE_CONTEXT.md, the weekly cron's report.py step")
+    a = ap.parse_args(argv)
+    if a.report and os.path.realpath(a.out) != os.path.realpath(DEFAULT_HOSTS_DIR):
+        ap.error(f"--report rewrites the reports from {DEFAULT_HOSTS_DIR} only: give that folder as --out "
+                 "(the desktop's Hosts folder), or run without --report")
+    if a.purpose.strip() and not a.quiet:
+        print(f"[machine_census] purpose: {a.purpose.strip()}")
     d = collect()
     host_dir = os.path.join(a.out, d["hostname"])
     os.makedirs(host_dir, exist_ok=True)
@@ -133,7 +155,7 @@ def main():
     if not a.quiet:
         print(f"[machine_census] {d['hostname']} snapshot -> {dated} "
               f"({d['packages']['apt_count']} apt, {len(d['packages']['snaps'])} snaps)")
-    return 0
+    return report.main() if a.report else 0
 
 
 if __name__ == "__main__":

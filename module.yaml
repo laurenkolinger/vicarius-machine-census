@@ -13,7 +13,7 @@ display_name: "Machine Census"           # Lauren, 2026-08-17
 tags: ["utility"]                        # Lauren, 2026-08-17
 hidden: false
 hidden_reason: ""
-version: "1.0.0"
+version: "1.0.1"
 description: "Weekly read-only inventory of each VICARIUS machine (packages, apps, GPUs, conda/R stacks, dock integration), NAS-synced per-host snapshots, a combined drift report, and the canonical MACHINE_CONTEXT.md that keeps agents installing to the right places on both machines."
 author: "Lauren K Olinger"
 created: "2026-08-17"
@@ -43,15 +43,26 @@ outputs:
     notes: "The install-location reference for module authors and agents; no rules file loads it, so a reader opens it by hand."
 
 # ------------------------------------------------------------------------------
-# CLI - headless, no prompts (platform rule). Both entrypoints are direct
-# python scripts; the UI runner form maps 1:1 onto these flags.
+# CLI - headless, no prompts (platform rule). The desktop runner honours
+# flag_map only for an interactive module; collect.py never prompts. A desktop
+# run is the weekly cron's chain: the snapshot into the Hosts folder, then
+# --report (the runner's yes_flag, sent on every launch) rewrites both reports.
 # ------------------------------------------------------------------------------
 cli:
-  entrypoint: "python3 github_repo/collect.py"
+  main_script: "collect.py"
+  interactive: true
   flag_map:
-    out: "--out"          # hosts dir; default github_repo/data/hosts
-    quiet: "--quiet"
-  post_run: "python3 github_repo/report.py"
+    output_flag: "--out"
+    purpose_flag: "--purpose"
+    yes_flag: "--report"
+
+# ------------------------------------------------------------------------------
+# UI FIELD LABELS (generic runner form). The census reads no input folder.
+# ------------------------------------------------------------------------------
+ui:
+  hide_input: true
+  output_label: "Hosts folder"
+  output_help: "Type /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo/data/hosts, the only folder the drift report reads. Machine Census writes this machine's snapshot there, then rewrites DRIFT_REPORT.md and MACHINE_CONTEXT.md in its parent folder, data."
 
 schedule:
   cadence: "weekly"
