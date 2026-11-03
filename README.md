@@ -1,7 +1,7 @@
 # Machine Census (`machine_census`)
 
-Weekly, read-only inventory of every VICARIUS machine that keeps every install, by a
-person or an agent, in the right place on both computers.
+A weekly, read-only inventory of every VICARIUS machine that shows a developer where
+each install belongs on both computers.
 
 - Tags: utility | Version: 1.0.1 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
@@ -11,36 +11,37 @@ person or an agent, in the right place on both computers.
 VICARIUS runs on two machines, vicar-mainframe and dl (the second Bizon workstation),
 which have acted as one merged platform since dl joined on 2026-08-17. Machine Census
 takes a weekly snapshot of each machine's packages, applications, GPUs, conda and R
-environments, and desktop dock configuration, then compares the two snapshots so a
-drift between them shows up on its own instead of surfacing later as a broken install.
+environments, and desktop dock configuration, then compares the two snapshots, so
+drift between the machines appears in the report before it breaks an install.
 
-An agent or a person authoring or installing a module reads the resulting
+A developer authoring or installing a module reads the resulting
 `data/MACHINE_CONTEXT.md` (in this clone, at
 `vicarius/modules/machine_census/github_repo/data/MACHINE_CONTEXT.md`) before choosing
-where anything goes; no rules file loads it automatically, so the reader opens it by
-hand: it names the canonical install location for each kind of software
+where anything goes. No rules file loads it automatically, so the developer opens it by
+hand. The file names the canonical install location for each kind of software
 (apt, conda environments, `/opt`, `/usr/local/bin`) and lists the packages, applications
-and conda environments each machine already carries. It also states the platform rule
-this file exists to help authors satisfy: every module must run on all census hosts,
-or its README must say why not. `report.py` writes that sentence directly, and
-`module.yaml`'s `compat.rule` states the same rule on its own; neither reads from the
-other. `check_module_compat.py` lets any module author check a candidate `runtime:`
-block against both machines' snapshots before writing it into their own `module.yaml`,
-but the rule itself is a platform convention, not something this script enforces: a
-module can still be registered and run with a `runtime:` block that fails on a host.
+and conda environments each machine already carries. The file also states the platform
+rule it helps authors satisfy: every module must run on all census hosts, or its README
+must say why not. `report.py` writes that sentence directly, and `module.yaml`'s
+`compat.rule` states the same rule independently; neither reads from the other.
+`check_module_compat.py` lets any module author check a candidate `runtime:` block
+against both machines' snapshots before writing it into their own `module.yaml`. The
+rule itself stays a platform convention that the script leaves unenforced: a module can
+still be registered and run with a `runtime:` block that fails on a host.
 
-The census changes nothing on the machine it runs on. Every probe it runs is
-read-only, and a missing tool is recorded as `"absent"` rather than treated as an
-error. The module reports version differences between the two machines, Metashape's
+The census changes nothing on the machine it runs on. Every probe is read-only, and
+the collector records a missing tool as `"absent"` and carries on without an error.
+The module reports version differences between the two machines, Metashape's
 included, and leaves every upgrade to a person.
 
 ## Where it sits in the pipeline
 
 Machine Census sits outside the 3D survey chain (VOYAGER 1, Start manual edit,
-VOYAGER 2, then VIGIL: `3D_phase_1` -> `manual_edit` -> `3D_phase2` -> `tagfab`). It declares no inputs and
-consumes no other module's output; it reads only the machine it runs on.
+VOYAGER 2, then VIGIL: `3D_phase_1` -> `manual_edit` -> `3D_phase2` -> `tagfab`). The
+module declares no inputs and reads only the machine it runs on, never another
+module's output.
 
-Every other module is an indirect consumer of its output: an agent authoring or
+Every other module is an indirect consumer of its output: a developer authoring or
 installing any module reads `data/MACHINE_CONTEXT.md` first, and can run
 `check_module_compat.py` against that module's own `runtime:` block to confirm both
 machines satisfy it. `drive_inventory` is the platform's other `aggregate`-type module;
@@ -49,9 +50,8 @@ the two share no code or data.
 ## Inputs
 
 `module.yaml` declares no inputs (`inputs: []`). The collector reads only the running
-system through local commands such as `dpkg`, `snap`, `conda`, `gsettings`, `dconf`
-and `nvidia-smi`. It never reads another module's output and never makes a network
-call.
+system, through local commands such as `dpkg`, `snap`, `conda`, `gsettings`, `dconf`
+and `nvidia-smi`, and makes no network call.
 
 ## Parameters
 
@@ -76,9 +76,9 @@ integration table and the stale-snapshot warnings; How it works inside below
 describes what each part flags. `machine_census_context` adds each host's OS, CPU,
 GPU, mounts, Metashape version and Ollama models to the install-location reference.
 Each output has a draft data-dictionary descriptor, linked in the table.
-`module.yaml` sets `eml: false` on all three, and no metadata sidecar is written
-beside them: their path templates start at the module's own folder, not at a folder
-the VICARIUS runner fills in such as `${output_dir}`.
+`module.yaml` sets `eml: false` on all three, and the VICARIUS runner writes no
+metadata sidecar beside them, because their path templates start at the module's own
+folder instead of a folder the runner fills in, such as `${output_dir}`.
 
 ## How to run it
 
@@ -99,21 +99,19 @@ python3 collect.py --out <Hosts folder> --purpose "<purpose>" --report
 
 `collect.py` writes this machine's snapshot into the Hosts folder, then `--report`
 rewrites `data/DRIFT_REPORT.md` and `data/MACHINE_CONTEXT.md` from every host's
-`latest.json` there. Any other folder stops the run before anything is collected (see
-Gotchas and troubleshooting). The page renders no table of this module's outputs and
-gives no way to open or view `DRIFT_REPORT.md`, `MACHINE_CONTEXT.md` or `latest.json`
-from the desktop; reading a result means opening the file on disk, since the Manual
-link only reproduces the outputs table above as documentation, not a live view of
-the files themselves.
+`latest.json` there. Any other folder stops the run before the collector starts (see
+Gotchas and troubleshooting). The page shows no table of this module's outputs and
+cannot open `DRIFT_REPORT.md`, `MACHINE_CONTEXT.md` or `latest.json`; to read a result,
+open the file on disk. The Manual link shows the outputs table above as documentation,
+with no live view of the files.
 
 ### From the CLI
 
 Run the collector, then the reporter, from the clone root, with the system
-interpreter's absolute path. A bare `python3` can resolve to a conda or virtual
-environment instead if one is active in the shell; run `command -v python3` first and
-confirm it prints `/usr/bin/python3` before shortening these commands, or invoke the
-absolute path as shown, which is also what `install_schedule.sh` installs into cron
-(see below):
+interpreter's absolute path. A bare `python3` can resolve to an active conda or
+virtual environment; before shortening these commands, run `command -v python3` and
+confirm it prints `/usr/bin/python3`. The absolute path shown is also what
+`install_schedule.sh` installs into cron (see below):
 
 ```
 cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
@@ -127,7 +125,7 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
   Defaults to `data/hosts` inside the clone.
 - `--quiet`: suppress the one-line summary `collect.py` otherwise prints after
   writing the snapshot.
-- `--purpose TEXT`: why the run exists; printed before the summary line unless
+- `--purpose TEXT`: the reason for the run; printed before the summary line unless
   `--quiet` is given. A desktop run passes the form's Purpose here.
 - `--report`: after the snapshot, run `report.py`'s step in the same process, so
   one command does what the cron line's two do; the exit status is then the
@@ -157,7 +155,7 @@ Install the weekly cron on the machine you run it from:
 bash install_schedule.sh
 ```
 
-`install_schedule.sh` is not marked executable in this clone, so `./install_schedule.sh`
+`install_schedule.sh` lacks the executable bit in this clone, so `./install_schedule.sh`
 fails with a permission error; run it with `bash` as shown, or `chmod +x` it first. The
 script is idempotent (it replaces its own line on a rerun, matched by the marker
 comment `# machine_census weekly`) and schedules 04:00 AST Sunday on vicar-mainframe,
@@ -172,26 +170,26 @@ reporter only if the collector exits zero, both through the absolute interpreter
 
 `report.py`'s output (its `[machine_census] report over ...` success line, or any
 error) is appended to `census_cron.log` beside the scripts; `collect.py` prints
-nothing on success because of `--quiet`, and its own stdout and stderr are not
-captured in that log.
+nothing on success because of `--quiet`, and the log captures none of its own stdout
+or stderr.
 
 ## How it works inside
 
-Three plain Python 3 scripts, no virtual environment or conda environment, no
-third-party packages: everything comes from the standard library (`argparse`, `json`,
-`re`, `subprocess`, `zoneinfo`) plus whatever system tools happen to be on the machine.
+The module is three plain Python 3 scripts with no virtual environment, conda
+environment or third-party package: everything comes from the standard library
+(`argparse`, `json`, `re`, `subprocess`, `zoneinfo`) plus whatever system tools the
+machine has.
 
 `collect.py`'s `collect()` function builds one dictionary of facts about the local
 machine by shelling out to `dpkg`, `snap`, `conda`, `R`, `nvidia-smi`, `lscpu`, `free`,
 `lsblk`, `df`, `ollama`, `docker` and `gsettings` (falling back to `dconf` when no
 desktop session bus is available). Every shell call goes through a helper, `sh()`,
 whose default timeout is 25 seconds; the one exception is the `dpkg-query` package
-listing, which gets 60 seconds. `sh()` returns the command's stdout as-is regardless
-of whether the command exited zero, so a failed command with no output and a missing
-tool both come back as an empty string for that reason alone. `sh()` also returns an
-empty string, separately, whenever the `subprocess.run` call itself raises a Python
-exception rather than completing, which includes a timeout. Either way a missing
-tool never crashes the run; it shows up as `"absent"` in the snapshot instead.
+listing, which gets 60 seconds. `sh()` returns the command's stdout as is, whatever
+the exit status, so a failed command with no output and a missing tool both come back
+as an empty string. `sh()` also returns an empty string when the `subprocess.run` call
+itself raises a Python exception, a timeout included. Either way the run carries on,
+and the missing tool appears as `"absent"` in the snapshot.
 `main()` writes the result to `<out>/<hostname>/census_<date>.json` and
 `<out>/<hostname>/latest.json`, then, with `--report`, calls `report.main()`.
 
@@ -200,9 +198,9 @@ tool never crashes the run; it shows up as `"absent"` in the snapshot instead.
 whole module). `drift_report()` builds the comparison table, marking a row
 `<-- DIFFERS` when the hosts disagree, except the GPU and RAM rows, which it never
 marks even when they differ (the code passes `flag_diff=False` for those two rows
-only, with no comment on why). It also flags any host whose `collected_at` timestamp
-is more than 10 days old as a possible broken cron. It then builds the VICARIUS
-desktop integration table: for each host, whether `vicarius.desktop`,
+only, with no comment on why). The function also flags any host whose `collected_at`
+timestamp is more than 10 days old as a possible broken cron. Next it builds the
+VICARIUS desktop integration table: for each host, whether `vicarius.desktop`,
 `vicar-screensaver.desktop` and `aspect-toggle.desktop` are pinned to the GNOME dock
 (read from the `favorite-apps` setting via `gsettings`, falling back to `dconf read`
 when no desktop session bus is available), whether the matching three launcher files
@@ -213,12 +211,11 @@ install-locations reference from the first host's `conventions` block plus each
 host's identity, CPU, RAM, GPU, mounts, Metashape version and Ollama models.
 
 `check_module_compat.py` carries its own small, regex-based reader for a
-`module.yaml`'s `runtime:` block (`parse_runtime()`); it does not depend on a YAML
-library. `check_host()` compares that block's `binaries`, `apt`, `conda_env` and
+`module.yaml`'s `runtime:` block (`parse_runtime()`) and needs no YAML library. `check_host()` compares that block's `binaries`, `apt`, `conda_env` and
 `min_vram_mib` entries against one host's snapshot and returns a list of failure
 reasons, empty when the host satisfies every requirement.
 
-No GPU is required to run the census itself. `nvidia-smi` is one of the commands
+The census itself runs without a GPU. `nvidia-smi` is one of the commands
 `collect.py` probes; on a machine with no NVIDIA GPU or driver it returns nothing and
 the snapshot records `"gpu": {"cards": "none", ...}`.
 
@@ -254,34 +251,34 @@ the snapshot records `"gpu": {"cards": "none", ...}`.
 ## Resume from cold
 
 Environment: any VICARIUS machine's system `python3` interpreter, `/usr/bin/python3`.
-No venv, no conda environment, no `requirements.txt`: `collect.py` and `report.py`
-need nothing beyond the Python standard library. The system tools they shell out to
+The module needs no venv, conda environment or `requirements.txt`: `collect.py` and
+`report.py` use nothing beyond the Python standard library. The system tools they shell out to
 (`dpkg`, `snap`, `conda`, `R`, `ollama`, `docker`, `nvidia-smi`) are each optional and
 fail soft when absent.
 
-Inputs live nowhere but the machine itself. Outputs live under this clone, at
+The only input is the machine itself. Outputs live under this clone, at
 `github_repo/data/hosts/<hostname>/` (one folder per machine, holding `latest.json`
 and dated `census_YYYY-MM-DD.json` copies) and directly under `github_repo/data/`
-(`DRIFT_REPORT.md`, `MACHINE_CONTEXT.md`). This module does not use the platform's
-`inprocess/run_*/project.json` run-state convention: every census rewrites the same
-files under `data/`, and the processing log already records each desktop run, so it
-keeps no run folders and `vicarius/modules/machine_census/inprocess/` stays empty.
+(`DRIFT_REPORT.md`, `MACHINE_CONTEXT.md`). This module skips the platform's
+`inprocess/run_*/project.json` run-state convention, because every census rewrites the
+same files under `data/` and the processing log already records each desktop run; the
+module keeps no run folders, and `vicarius/modules/machine_census/inprocess/` stays
+empty.
 
 The clone path below, `/mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo`,
 is confirmed only on vicar-mainframe. `collect.py` declares that `vicarius_drive`
 mounts at the same point on both machines, as the `vicarius_platform` convention
-it records and `report.py` copies into `MACHINE_CONTEXT.md`, but nothing checks
-that declaration against the machine running it. Confirm it directly on the
-machine you are using, rather than through a prior snapshot: a machine that has
-never run the collector has no snapshot yet, which is exactly the cold-start case
-below. Run
+it records and `report.py` copies into `MACHINE_CONTEXT.md`, but no code checks
+that declaration against the machine running it. Confirm the path on the machine
+itself, because a machine that has never run the collector has no snapshot to
+consult, which is the cold-start case below. Before running the commands below, run
 `ls /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo` (or, on a
 different mount, find the equivalent path under wherever Synology Drive placed
 `vicarius_drive` on that machine) and `command -v python3` or
-`ls /usr/bin/python3`, and confirm both resolve, before running the commands below.
-Once a snapshot exists for that host, its `storage.mounts` field, in
-`data/hosts/<hostname>/latest.json`, also records what was mounted at the last run,
-though it goes stale between weekly crons.
+`ls /usr/bin/python3`, and confirm both resolve.
+Once a snapshot exists for that host, its `storage.mounts` field in
+`data/hosts/<hostname>/latest.json` also records what was mounted at the last run,
+though that record goes stale between weekly crons.
 
 To run it cold on a machine that has never run it:
 
@@ -306,7 +303,7 @@ data/DRIFT_REPORT.md, data/MACHINE_CONTEXT.md` on success.
 ## Provenance and links
 
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census`
-- Related studies: none. This is a platform utility, not a TCRMP study tool.
+- Related studies: none. Machine Census is a platform utility and serves no TCRMP study.
 - Related modules: none directly. Every module author is an indirect reader of
   `data/MACHINE_CONTEXT.md`, and any module can run `check_module_compat.py` against
   its own `runtime:` block.
