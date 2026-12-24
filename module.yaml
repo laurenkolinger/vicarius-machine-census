@@ -13,7 +13,8 @@ display_name: "Machine Census"           # Lauren, 2026-08-17
 tags: ["utility"]                        # Lauren, 2026-08-17
 hidden: false
 hidden_reason: ""
-version: "1.0.1"
+version: "1.1.0"
+contract: 2
 description: "Weekly read-only inventory of each VICARIUS machine (packages, apps, GPUs, conda/R stacks, dock integration), NAS-synced per-host snapshots, a combined drift report, and the canonical MACHINE_CONTEXT.md that keeps agents installing to the right places on both machines."
 author: "Lauren K Olinger"
 created: "2026-08-17"
@@ -72,3 +73,33 @@ schedule:
 compat:
   rule: "This module and every other module must run on ALL census hosts or document why not."
   checker: "github_repo/check_module_compat.py"
+
+# ------------------------------------------------------------------------------
+# RUNTIME, NEEDS, LOCATIONS, CHECKS, PORTS (contract 2)
+# ------------------------------------------------------------------------------
+runtime:
+  env:
+    kind: "core"      # the system /usr/bin/python3, standard library only
+  python_version: ">=3.9"
+  gpu_required: false
+  external_software: "None required. Every probe (dpkg, snap, conda, nvidia-smi, gsettings) is optional and reads absent when missing."
+  dependencies: "Python standard library only; PyYAML is used by one test when installed."
+  tested_os:
+    - "Ubuntu 24.04"
+  estimated_time: "About 30 seconds per machine."
+
+needs:
+  modules: []
+  programs: []
+  credentials: []
+  gpu: "none"
+
+# The collector reads the running system and writes only inside this clone's
+# data/ folder, so it reads no path variable.
+locations: {}
+
+checks:
+  quick: "/usr/bin/python3 -B tests/test_collect.py"
+  full: "/usr/bin/python3 -B -m unittest discover -s tests -p 'test_*.py'"
+
+ports: []

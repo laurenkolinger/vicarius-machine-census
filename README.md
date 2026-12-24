@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: utility | Version: 1.0.1 | Status: active | Owner: Lauren K Olinger
+- Tags: utility | Version: 1.1.0 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -148,6 +148,14 @@ Check a candidate module's runtime needs against both machines:
 the one holding `github_repo/module.yaml`. The script prints a PASS or FAIL line per
 host and exits 1 if any host fails; a module whose `module.yaml` declares no
 `runtime:` block passes on every host by definition.
+
+Run the module's tests (standard library only, nothing probes the machine or writes
+into `data/`):
+
+```
+/usr/bin/python3 -B tests/test_collect.py
+/usr/bin/python3 -B tests/test_cli_contract.py
+```
 
 Install the weekly cron on the machine you run it from:
 
