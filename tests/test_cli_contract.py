@@ -68,6 +68,14 @@ class CommandLineContractTests(unittest.TestCase):
         missing = sorted(set(CONTRACT_KEYS) - top_keys)
         self.assertEqual(missing, [], f"module.yaml lacks top-level keys {missing}")
 
+    def test_claude_md_points_at_the_platform_rules(self) -> None:
+        """The clone's CLAUDE.md names this module and its remote, keeps no
+        template placeholder, and holds no home-folder path (public repository)."""
+        text = (MODULE_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertIn("`/mnt/rip/vicarius_drive/CLAUDE.md`", text)
+        self.assertIn("laurenkolinger/vicarius-machine-census", text)
+        self.assertNotRegex(text, r"\{module_name\}|\{remote\}|/home/")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
