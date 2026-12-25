@@ -160,12 +160,10 @@ into `data/`):
 Install the weekly cron on the machine you run it from:
 
 ```
-bash install_schedule.sh
+./install_schedule.sh
 ```
 
-`install_schedule.sh` lacks the executable bit in this clone, so `./install_schedule.sh`
-fails with a permission error; run it with `bash` as shown, or `chmod +x` it first. The
-script is idempotent (it replaces its own line on a rerun, matched by the marker
+The script is idempotent (it replaces its own line on a rerun, matched by the marker
 comment `# machine_census weekly`) and schedules 04:00 AST Sunday on vicar-mainframe,
 04:30 AST Sunday elsewhere, so the two machines' report-writing crons never collide
 inside Synology Drive. The line it installs runs the collector quietly, then the
@@ -173,13 +171,14 @@ reporter only if the collector exits zero, both through the absolute interpreter
 (cron's own PATH is minimal, so the script never relies on a bare `python3`):
 
 ```
-/usr/bin/python3 collect.py --quiet && /usr/bin/python3 report.py >> census_cron.log 2>&1
+( /usr/bin/python3 collect.py --quiet && /usr/bin/python3 report.py ) >> ~/.local/state/vicarius/machine_census/census_cron.log 2>&1
 ```
 
-`report.py`'s output (its `[machine_census] report over ...` success line, or any
-error) is appended to `census_cron.log` beside the scripts; `collect.py` prints
-nothing on success because of `--quiet`, and the log captures none of its own stdout
-or stderr.
+Both scripts' output (`report.py`'s `[machine_census] report over ...` success line,
+and any error from either script) is appended to `census_cron.log` in
+`~/.local/state/vicarius/machine_census/`, a folder on the machine's own disk that the
+installer creates, so a run leaves no log inside the synced clone. `collect.py` prints
+nothing on success because of `--quiet`.
 
 ## How it works inside
 
@@ -240,8 +239,6 @@ the snapshot records `"gpu": {"cards": "none", ...}`.
   `data/hosts` stops with exit status 2 before it collects anything; its message
   names the folder to give instead, the only one the drift report reads. Type the
   path the Hosts folder tooltip names.
-- `install_schedule.sh` is not executable in this clone; `./install_schedule.sh` fails
-  with a permission error. Run `bash install_schedule.sh` instead.
 - `report.py` exits 1 with "no snapshots found; run collect.py first" when
   `data/hosts/` holds no host folder yet.
 - `check_module_compat.py` exits 1 with "no census snapshots; run collect.py" under
