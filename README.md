@@ -155,6 +155,7 @@ into `data/`):
 ```
 /usr/bin/python3 -B tests/test_collect.py
 /usr/bin/python3 -B tests/test_cli_contract.py
+/usr/bin/python3 -B tests/test_report_and_compat.py
 ```
 
 Install the weekly cron on the machine you run it from:
