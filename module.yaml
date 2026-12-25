@@ -27,6 +27,9 @@ type: "aggregate"
 # ------------------------------------------------------------------------------
 inputs: []
 
+# The desktop form shows no parameter fields; collect.py's flags are in cli.
+parameters: []
+
 # ------------------------------------------------------------------------------
 # OUTPUTS - data-dictionary contract
 # ------------------------------------------------------------------------------

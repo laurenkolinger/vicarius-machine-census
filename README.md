@@ -55,8 +55,8 @@ and `nvidia-smi`, and makes no network call.
 
 ## Parameters
 
-`module.yaml` declares no `parameters:` block, so the module's page on the desktop
-shows no parameter fields. `collect.py` takes four command-line flags instead; see How
+`module.yaml` declares an empty parameter list (`parameters: []`), so the module's
+page on the desktop shows no parameter fields. `collect.py` takes four command-line flags instead; see How
 to run it, From the CLI.
 
 ## Outputs and data-dictionary entries

@@ -10,6 +10,7 @@ Run with:
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,9 @@ from pathlib import Path
 MODULE_ROOT = Path(__file__).resolve().parent.parent
 TIMEOUT_SECONDS = 20
 USAGE_ERROR_STATUS = 2
+# The nine top-level keys a complete module.yaml carries.
+CONTRACT_KEYS = ("name", "display_name", "tags", "type", "inputs", "outputs",
+                 "parameters", "runtime", "cli")
 
 
 def run_script(name: str, *args: str) -> subprocess.CompletedProcess:
@@ -57,6 +61,12 @@ class CommandLineContractTests(unittest.TestCase):
         text = (MODULE_ROOT / "module.yaml").read_text(encoding="utf-8")
         self.assertIn("\ncontract: 2\n", text)
         self.assertIn('main_script: "collect.py"', text)
+
+    def test_module_yaml_carries_every_contract_key(self) -> None:
+        text = (MODULE_ROOT / "module.yaml").read_text(encoding="utf-8")
+        top_keys = set(re.findall(r"^([a-z_]+):", text, re.M))
+        missing = sorted(set(CONTRACT_KEYS) - top_keys)
+        self.assertEqual(missing, [], f"module.yaml lacks top-level keys {missing}")
 
 
 if __name__ == "__main__":
