@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: utility | Version: 1.1.0 | Status: active | Owner: Lauren K Olinger
+- Tags: UTILITY | Version: 1.1.0 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
