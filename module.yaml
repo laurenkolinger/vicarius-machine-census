@@ -10,7 +10,7 @@
 
 name: "machine_census"
 display_name: "Machine Census"           # Lauren, 2026-08-17
-tags: ["utility"]                        # Lauren, 2026-08-17
+tags: ["UTILITY"]                        # Lauren, 2026-08-17
 hidden: false
 hidden_reason: ""
 version: "1.1.0"
