@@ -100,7 +100,7 @@ def drift_report(hosts):
          f"Generated {now.strftime('%Y-%m-%d %H:%M AST')} on {os.uname().nodename}.", ""]
     if len(hosts) < 2:
         L += ["Only one host snapshot present; awaiting the second machine's census",
-              "(it appears automatically once Synology Drive syncs its latest.json).", ""]
+              "(copy its hosts/<hostname>/latest.json into this census data folder; nothing does it automatically).", ""]
     for h, d in hosts.items():
         age = now - datetime.strptime(d["collected_at"][:16], "%Y-%m-%d %H:%M").replace(tzinfo=AST)
         if age > timedelta(days=STALE_DAYS):

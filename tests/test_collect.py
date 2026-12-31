@@ -96,8 +96,8 @@ class CollectCommandLineTests(unittest.TestCase):
         self.assertIn(HOSTNAME, (self.data / "MACHINE_CONTEXT.md").read_text())
         self.assertIn("purpose: weekly check", out)
 
-    def test_report_survives_another_hosts_half_synced_snapshot(self) -> None:
-        """Synology Drive can leave another machine's latest.json half copied;
+    def test_report_survives_another_hosts_half_copied_snapshot(self) -> None:
+        """A copy of another machine's latest.json can be cut short;
         the report skips it with a warning and still covers this machine."""
         other = self.hosts / "other-host"
         other.mkdir()

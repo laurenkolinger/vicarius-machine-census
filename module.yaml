@@ -13,7 +13,7 @@ display_name: "Machine Census"           # Lauren, 2026-08-17
 tags: ["UTILITY"]                        # Lauren, 2026-08-17
 hidden: false
 hidden_reason: ""
-version: "1.2.2"
+version: "1.2.3"
 contract: 2
 description: "Weekly read-only inventory of each VICARIUS machine (packages, apps, GPUs, conda/R stacks, dock integration), per-host snapshots, a combined drift report, and the canonical MACHINE_CONTEXT.md that keeps agents installing to the right places on both machines."
 author: "Lauren K Olinger"

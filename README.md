@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: UTILITY | Version: 1.2.2 | Status: active | Owner: Lauren K Olinger
+- Tags: UTILITY | Version: 1.2.3 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -186,6 +186,7 @@ into the census data folder):
 /usr/bin/python3 -B tests/test_report_and_compat.py
 /usr/bin/python3 -B tests/test_data_home.py
 /usr/bin/python3 -B tests/test_one_check.py
+/usr/bin/python3 -B tests/test_no_false_carrier.py
 ```
 
 Install the weekly cron on the machine you run it from:
