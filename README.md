@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: UTILITY | Version: 1.2.1 | Status: active | Owner: Lauren K Olinger
+- Tags: UTILITY | Version: 1.2.2 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -94,6 +94,19 @@ The first snapshots (2026-08-17, two machines) and the two reports were tracked 
 The repository's history still holds them, and removing them from history is the
 owner's decision and act.
 
+### Two machines, one comparison
+
+Nothing moves a snapshot between the two machines. Before 1.2.0 the census folder sat
+inside the synced drive and Synology Drive carried each machine's snapshot to the other;
+that exchange stopped when the output moved to `/mnt/rip/vicarius_data/machine_census`,
+which each machine keeps on its own disk. Each machine now writes only its own
+`hosts/<hostname>/latest.json`, so `DRIFT_REPORT.md` compares two machines only after a
+person brings the other machine's snapshot in. There are two ways, both manual: copy the
+other machine's `hosts/<hostname>/latest.json` into this machine's `hosts/<hostname>/`
+folder in the census data folder, or set `VICARIUS_MACHINE_CENSUS_DATA` on both machines
+to one private folder that both can read. A folder inside this clone is refused by
+`collect.py` and `report.py` alike. No scheduled job does either step.
+
 ## How to run it
 
 ### From the UI
@@ -172,6 +185,7 @@ into the census data folder):
 /usr/bin/python3 -B tests/test_cli_contract.py
 /usr/bin/python3 -B tests/test_report_and_compat.py
 /usr/bin/python3 -B tests/test_data_home.py
+/usr/bin/python3 -B tests/test_one_check.py
 ```
 
 Install the weekly cron on the machine you run it from:
@@ -182,8 +196,8 @@ Install the weekly cron on the machine you run it from:
 
 The script is idempotent (it replaces its own line on a rerun, matched by the marker
 comment `# machine_census weekly`) and schedules 04:00 AST Sunday on vicar-mainframe,
-04:30 AST Sunday elsewhere, so the two machines' report-writing crons never collide
-inside Synology Drive. The line it installs runs the collector quietly, then the
+04:30 AST Sunday elsewhere, so the two machines never write at the same moment into
+a census folder they share. The line it installs runs the collector quietly, then the
 reporter only if the collector exits zero, both through the absolute interpreter path
 (cron's own PATH is minimal, so the script never relies on a bare `python3`):
 
@@ -194,7 +208,7 @@ reporter only if the collector exits zero, both through the absolute interpreter
 Both scripts' output (`report.py`'s `[machine_census] report over ...` success line,
 and any error from either script) is appended to `census_cron.log` in
 `~/.local/state/vicarius/machine_census/`, a folder on the machine's own disk that the
-installer creates, so a run leaves no log inside the synced clone. `collect.py` prints
+installer creates, so a run leaves no log inside the clone. `collect.py` prints
 nothing on success because of `--quiet`.
 
 ## How it works inside

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Idempotent weekly-census cron install for THIS machine. vicar-mainframe runs
 # at 04:00 Sunday (after the 03:00 NAS drive-inventory sync); every other host
-# runs at 04:30 so the two report writers never collide inside Synology Drive.
-# The log goes to this machine's own disk, outside the synced clone, and the
+# runs at 04:30 so the two report writers never collide in a census folder they share.
+# The log goes to this machine's own disk, outside the clone, and the
 # redirect covers both scripts so a collector failure is recorded too.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 AST = ZoneInfo("America/St_Thomas")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STALE_DAYS = 10
+REFUSED_EXIT = 2  # the status argparse uses for a bad command line
 # Census output describes this machine's software, drives and user, and this
 # clone is a public repository, so the output lives in the module's data folder.
 DATA_ENV = "VICARIUS_MACHINE_CENSUS_DATA"
@@ -40,6 +41,36 @@ def resolve_data_dir(environ=None, data_home=None, state_home=None):
         return home
     state = os.path.expanduser(str(state_home or STATE_HOME))
     return os.path.join(state, "machine_census")
+
+
+class CensusFolderInsideCloneError(ValueError):
+    """A census folder was set inside this public clone."""
+
+
+def is_inside_clone(folder):
+    """True when folder, after links are followed, is this public clone or below it.
+
+    The one check both entry points use: collect.py for --out, report.py for the
+    census data folder.
+    """
+    clone = os.path.realpath(HERE)
+    real = os.path.realpath(folder)
+    return real == clone or real.startswith(clone + os.sep)
+
+
+def require_outside_clone(folder):
+    """Raise CensusFolderInsideCloneError when folder is this clone or below it.
+
+    Parameters:
+        folder: a census output folder, as a path string.
+    Raises:
+        CensusFolderInsideCloneError: the clone is a public repository and a
+        census describes one machine, so the folder must be somewhere else.
+    """
+    if is_inside_clone(folder):
+        raise CensusFolderInsideCloneError(
+            f"{folder} is inside this clone, a public repository; a census describes this "
+            f"machine and is written to the census data folder only (set {DATA_ENV} elsewhere)")
 
 
 DATA = resolve_data_dir()
@@ -147,6 +178,11 @@ def machine_context(hosts):
 
 
 def main():
+    try:
+        require_outside_clone(DATA)
+    except CensusFolderInsideCloneError as refusal:
+        print(f"[machine_census] refused: {refusal}", file=sys.stderr)
+        return REFUSED_EXIT
     hosts = load_hosts()
     if not hosts:
         print("[machine_census] no snapshots found; run collect.py first", file=sys.stderr)

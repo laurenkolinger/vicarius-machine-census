@@ -4,9 +4,11 @@
 Writes hosts/<hostname>/census_<date>.json and latest.json in the census data
 folder (report.resolve_data_dir), never inside this public clone. Runs on any
 VICARIUS machine with python3 stdlib alone; every probe is optional and fails
-soft so a missing tool yields "absent", never a crash. Synology Drive syncs the
-per-host snapshots between machines; report.py renders the combined drift view,
-and --report runs it right after the snapshot (the desktop launch passes it).
+soft so a missing tool yields "absent", never a crash. Nothing moves a
+snapshot between machines: each machine writes its own, and a snapshot from the
+other machine is copied into this machine's hosts folder by hand (see README.md).
+report.py renders the combined drift view, and --report runs it right after the
+snapshot (the desktop launch passes it).
 """
 import argparse, json, os, re, subprocess, sys
 from datetime import datetime
@@ -16,16 +18,10 @@ import report
 
 SCHEMA_VERSION = "1.0.0"
 AST = ZoneInfo("America/St_Thomas")
-MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 # The hosts folder report.py reads; --report is refused for any other.
 DEFAULT_HOSTS_DIR = os.path.join(report.DATA, "hosts")
 
-
-def is_inside_clone(folder):
-    """True when folder, after links are followed, is this public clone or below it."""
-    clone = os.path.realpath(MODULE_DIR)
-    real = os.path.realpath(folder)
-    return real == clone or real.startswith(clone + os.sep)
+is_inside_clone = report.is_inside_clone  # one shared check, defined in report.py
 
 
 def sh(cmd, timeout=25):
@@ -150,9 +146,10 @@ def main(argv=None):
     ap.add_argument("--report", action="store_true",
                     help="then write DRIFT_REPORT.md and MACHINE_CONTEXT.md in the data folder, the weekly cron's report.py step")
     a = ap.parse_args(argv)
-    if is_inside_clone(a.out):
-        ap.error(f"--out {a.out} is inside this clone, a public repository; a census describes this "
-                 "machine and is written to the census data folder only")
+    try:
+        report.require_outside_clone(a.out)
+    except report.CensusFolderInsideCloneError as refusal:
+        ap.error(f"--out {refusal}")
     if a.report and os.path.realpath(a.out) != os.path.realpath(DEFAULT_HOSTS_DIR):
         ap.error(f"--report rewrites the reports from {DEFAULT_HOSTS_DIR} only: give that folder as --out "
                  "(the desktop's Hosts folder), or run without --report")
