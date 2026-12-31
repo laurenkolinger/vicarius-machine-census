@@ -146,7 +146,8 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
 
 `report.py` takes no flags. It reads every `hosts/<host>/latest.json` present in the data folder
 (to compare machines, copy the other machine's `hosts/<host>/latest.json` into this
-machine's hosts folder by hand) and needs at least one snapshot to exist; run `collect.py` first on a machine
+machine's hosts folder by hand, or set `VICARIUS_MACHINE_CENSUS_DATA` on both machines to
+one private folder that both can read; never a folder inside this public repository) and needs at least one snapshot to exist; run `collect.py` first on a machine
 that has none yet.
 
 Check a candidate module's runtime needs against both machines:
