@@ -139,5 +139,16 @@ class IgnoreRuleTests(unittest.TestCase):
             self.assertFalse(self.ignored(path), f"{path} must stay trackable")
 
 
+class NothingUnderDataIsTrackedTests(unittest.TestCase):
+    """The repository is public: no file under data/ may be in the current tree."""
+
+    def test_no_file_under_data_is_tracked(self) -> None:
+        result = subprocess.run(["git", "-C", str(MODULE_ROOT), "ls-files", "--", "data"],
+                                capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS,
+                                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split(), [], "census files are tracked again; they belong in the data folder")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

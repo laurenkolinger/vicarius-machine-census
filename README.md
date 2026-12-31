@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: UTILITY | Version: 1.2.0 | Status: active | Owner: Lauren K Olinger
+- Tags: UTILITY | Version: 1.2.1 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -88,8 +88,11 @@ inside it. Output goes to the census data folder, chosen in this order: the
 `/mnt/rip/vicarius_data/machine_census`, else (on a machine without that drive)
 `~/.local/state/vicarius/machine_census`. The folder holds `hosts/<hostname>/` and the
 two reports. `.gitignore` ignores the clone's `data/` folder, and `collect.py` refuses
-any `--out` inside the clone. Snapshots collected before 1.2.0 (2026-08-17) are still
-tracked in the repository's history; removing them is the owner's decision.
+any `--out` inside the clone, and a test fails if any file under `data/` is tracked.
+The first snapshots (2026-08-17, two machines) and the two reports were tracked until
+1.2.1; they now sit in the census data folder and are no longer in the current tree.
+The repository's history still holds them, and removing them from history is the
+owner's decision and act.
 
 ## How to run it
 
