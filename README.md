@@ -3,7 +3,7 @@
 A weekly, read-only inventory of every VICARIUS machine that shows a developer where
 each install belongs on both computers.
 
-- Tags: UTILITY | Version: 1.1.0 | Status: active | Owner: Lauren K Olinger
+- Tags: UTILITY | Version: 1.2.0 | Status: active | Owner: Lauren K Olinger
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census` | Related studies: none
 
 ## What it does and why it exists
@@ -15,8 +15,7 @@ environments, and desktop dock configuration, then compares the two snapshots, s
 drift between the machines appears in the report before it breaks an install.
 
 A developer authoring or installing a module reads the resulting
-`data/MACHINE_CONTEXT.md` (in this clone, at
-`vicarius/modules/machine_census/github_repo/data/MACHINE_CONTEXT.md`) before choosing
+`MACHINE_CONTEXT.md` (in the census data folder, `/mnt/rip/vicarius_data/machine_census/MACHINE_CONTEXT.md`) before choosing
 where anything goes. No rules file loads it automatically, so the developer opens it by
 hand. The file names the canonical install location for each kind of software
 (apt, conda environments, `/opt`, `/usr/local/bin`) and lists the packages, applications
@@ -42,7 +41,7 @@ module declares no inputs and reads only the machine it runs on, never another
 module's output.
 
 Every other module is an indirect consumer of its output: a developer authoring or
-installing any module reads `data/MACHINE_CONTEXT.md` first, and can run
+installing any module reads `MACHINE_CONTEXT.md` first, and can run
 `check_module_compat.py` against that module's own `runtime:` block to confirm both
 machines satisfy it. `drive_inventory` is the platform's other `aggregate`-type module;
 the two share no code or data.
@@ -63,9 +62,9 @@ to run it, From the CLI.
 
 | Output dataset | Path template | Descriptor | What it is |
 |----------------|---------------|------------|------------|
-| `machine_census_snapshot` | `github_repo/data/hosts/{hostname}/latest.json` | [machine_census_snapshot](../../../_METADATA/dictionary/datasets/machine_census_snapshot.yaml) | One machine's inventory, plus a dated copy, `census_YYYY-MM-DD.json`, beside `latest.json` on every run. |
-| `machine_census_drift_report` | `github_repo/data/DRIFT_REPORT.md` | [machine_census_drift_report](../../../_METADATA/dictionary/datasets/machine_census_drift_report.yaml) | A side-by-side host comparison, a VICARIUS desktop integration table, and any stale-snapshot warnings. |
-| `machine_census_context` | `github_repo/data/MACHINE_CONTEXT.md` | [machine_census_context](../../../_METADATA/dictionary/datasets/machine_census_context.yaml) | The install-location reference for module authors, plus each host's own facts. |
+| `machine_census_snapshot` | `${data_root}/hosts/{hostname}/latest.json` | [machine_census_snapshot](../../../_METADATA/dictionary/datasets/machine_census_snapshot.yaml) | One machine's inventory, plus a dated copy, `census_YYYY-MM-DD.json`, beside `latest.json` on every run. |
+| `machine_census_drift_report` | `${data_root}/DRIFT_REPORT.md` | [machine_census_drift_report](../../../_METADATA/dictionary/datasets/machine_census_drift_report.yaml) | A side-by-side host comparison, a VICARIUS desktop integration table, and any stale-snapshot warnings. |
+| `machine_census_context` | `${data_root}/MACHINE_CONTEXT.md` | [machine_census_context](../../../_METADATA/dictionary/datasets/machine_census_context.yaml) | The install-location reference for module authors, plus each host's own facts. |
 
 `machine_census_snapshot` holds identity, CPU and RAM, GPU, storage, apt and snap
 packages, Python and conda environments, R, AI services, applications and desktop
@@ -80,6 +79,18 @@ Each output has a draft data-dictionary descriptor, linked in the table.
 metadata sidecar beside them, because their path templates start at the module's own
 folder instead of a folder the runner fills in, such as `${output_dir}`.
 
+## Where the output goes
+
+The snapshots name each machine's software, drives, mount points, user folder and
+installed remote-access tools, and this repository is public, so the census never writes
+inside it. Output goes to the census data folder, chosen in this order: the
+`VICARIUS_MACHINE_CENSUS_DATA` setting when it is set, else
+`/mnt/rip/vicarius_data/machine_census`, else (on a machine without that drive)
+`~/.local/state/vicarius/machine_census`. The folder holds `hosts/<hostname>/` and the
+two reports. `.gitignore` ignores the clone's `data/` folder, and `collect.py` refuses
+any `--out` inside the clone. Snapshots collected before 1.2.0 (2026-08-17) are still
+tracked in the repository's history; removing them is the owner's decision.
+
 ## How to run it
 
 ### From the UI
@@ -89,7 +100,7 @@ folder instead of a folder the runner fills in, such as `${output_dir}`.
 README, one Hosts folder field (the `ui:` block in `module.yaml` hides the input
 field, since the census reads no input folder), the Purpose field and a Run output console.
 Type the clone's hosts folder,
-`/mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo/data/hosts`,
+`/mnt/rip/vicarius_data/machine_census/hosts`,
 enter a Purpose, and press Run (in page) or Run in terminal. Both launch the weekly
 cron's chain in one command, through the `cli.flag_map` in `module.yaml`:
 
@@ -98,7 +109,7 @@ python3 collect.py --out <Hosts folder> --purpose "<purpose>" --report
 ```
 
 `collect.py` writes this machine's snapshot into the Hosts folder, then `--report`
-rewrites `data/DRIFT_REPORT.md` and `data/MACHINE_CONTEXT.md` from every host's
+rewrites `DRIFT_REPORT.md` and `MACHINE_CONTEXT.md` (the folder above `hosts`) from every host's
 `latest.json` there. Any other folder stops the run before the collector starts (see
 Gotchas and troubleshooting). The page shows no table of this module's outputs and
 cannot open `DRIFT_REPORT.md`, `MACHINE_CONTEXT.md` or `latest.json`; to read a result,
@@ -122,20 +133,20 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
 `collect.py` flags:
 
 - `--out DIR`: where to write `<hostname>/latest.json` and the dated archive.
-  Defaults to `data/hosts` inside the clone.
+  Defaults to `hosts/` in the census data folder (see Where the output goes). A folder
+  inside this clone is refused with exit status 2, because the repository is public.
 - `--quiet`: suppress the one-line summary `collect.py` otherwise prints after
   writing the snapshot.
 - `--purpose TEXT`: the reason for the run; printed before the summary line unless
   `--quiet` is given. A desktop run passes the form's Purpose here.
 - `--report`: after the snapshot, run `report.py`'s step in the same process, so
   one command does what the cron line's two do; the exit status is then the
-  report's. It needs `--out` to be the default `data/hosts` (the only folder
+  report's. It needs `--out` to be the default `hosts/` folder (the only folder
   `report.py` reads) and stops with exit status 2, before collecting, for any other.
 
-`report.py` takes no flags. It reads every `data/hosts/<host>/latest.json` present
-(each machine ends up holding every host's snapshot once Synology Drive, the
-file-sync application that mirrors `vicarius_drive` between machines, has copied it
-over) and needs at least one snapshot to exist; run `collect.py` first on a machine
+`report.py` takes no flags. It reads every `hosts/<host>/latest.json` present in the data folder
+(to compare machines, copy the other machine's `hosts/<host>/latest.json` into this
+machine's hosts folder by hand) and needs at least one snapshot to exist; run `collect.py` first on a machine
 that has none yet.
 
 Check a candidate module's runtime needs against both machines:
@@ -150,12 +161,13 @@ host and exits 1 if any host fails; a module whose `module.yaml` declares no
 `runtime:` block passes on every host by definition.
 
 Run the module's tests (standard library only, nothing probes the machine or writes
-into `data/`):
+into the census data folder):
 
 ```
 /usr/bin/python3 -B tests/test_collect.py
 /usr/bin/python3 -B tests/test_cli_contract.py
 /usr/bin/python3 -B tests/test_report_and_compat.py
+/usr/bin/python3 -B tests/test_data_home.py
 ```
 
 Install the weekly cron on the machine you run it from:
@@ -201,9 +213,8 @@ and the missing tool appears as `"absent"` in the snapshot.
 `main()` writes the result to `<out>/<hostname>/census_<date>.json` and
 `<out>/<hostname>/latest.json`, then, with `--report`, calls `report.main()`.
 
-`report.py`'s `load_hosts()` globs every `data/hosts/*/latest.json` in the clone
-(every machine ends up holding every host's snapshot because Synology Drive syncs the
-whole module). `drift_report()` builds the comparison table, marking a row
+`report.py`'s `load_hosts()` globs every `hosts/*/latest.json` in the census data folder
+(only the snapshots a person has copied there from another machine join this machine's own). `drift_report()` builds the comparison table, marking a row
 `<-- DIFFERS` when the hosts disagree, except the GPU and RAM rows, which it never
 marks even when they differ (the code passes `flag_diff=False` for those two rows
 only, with no comment on why). The function also flags any host whose `collected_at`
@@ -231,21 +242,21 @@ the snapshot records `"gpu": {"cards": "none", ...}`.
 
 - The weekly cron is not running. As of 2026-12-31 vicar-mainframe's crontab carries
   no `# machine_census weekly` line, and both hosts' snapshots
-  (`data/hosts/*/latest.json`, collected 2026-08-17 23:50 and 23:51 AST) and
-  `data/DRIFT_REPORT.md` (generated 2026-08-17 23:52 AST) date from the first run, so
+  (collected 2026-08-17 23:50 and 23:51 AST) and the drift report (generated 2026-08-17
+  23:52 AST) date from the first run, so
   the drift report and `MACHINE_CONTEXT.md` describe the machines as they were then.
   `bash install_schedule.sh` on each machine starts the weekly runs; until then, run
   `collect.py` and `report.py` by hand before relying on either file.
-- A desktop run, or `collect.py --report`, given any folder other than the clone's
-  `data/hosts` stops with exit status 2 before it collects anything; its message
+- A desktop run, or `collect.py --report`, given any folder other than the data
+  folder's `hosts` stops with exit status 2 before it collects anything; its message
   names the folder to give instead, the only one the drift report reads. Type the
   path the Hosts folder tooltip names.
 - `report.py` exits 1 with "no snapshots found; run collect.py first" when
-  `data/hosts/` holds no host folder yet.
+  the data folder holds no `hosts/<host>` folder yet.
 - `check_module_compat.py` exits 1 with "no census snapshots; run collect.py" under
   the same condition.
 - A "snapshot is N days old" warning in `DRIFT_REPORT.md` usually means that host's
-  weekly cron stopped running, or Synology Drive has not yet copied its latest
+  weekly cron stopped running, or nobody has copied its latest
   `latest.json` over.
 - The dock-pin checks read GNOME's `favorite-apps` setting through `gsettings`,
   falling back to `dconf read` when no live desktop session bus is available (inside a
@@ -262,12 +273,12 @@ The module needs no venv, conda environment or `requirements.txt`: `collect.py` 
 (`dpkg`, `snap`, `conda`, `R`, `ollama`, `docker`, `nvidia-smi`) are each optional and
 fail soft when absent.
 
-The only input is the machine itself. Outputs live under this clone, at
-`github_repo/data/hosts/<hostname>/` (one folder per machine, holding `latest.json`
-and dated `census_YYYY-MM-DD.json` copies) and directly under `github_repo/data/`
+The only input is the machine itself. Outputs live in the census data folder (see Where the output goes), at
+`hosts/<hostname>/` (one folder per machine, holding `latest.json`
+and dated `census_YYYY-MM-DD.json` copies) and directly in it
 (`DRIFT_REPORT.md`, `MACHINE_CONTEXT.md`). This module skips the platform's
 `inprocess/run_*/project.json` run-state convention, because every census rewrites the
-same files under `data/` and the processing log already records each desktop run; the
+same files in the data folder and the processing log already records each desktop run; the
 module keeps no run folders, and `vicarius/modules/machine_census/inprocess/` stays
 empty.
 
@@ -283,7 +294,7 @@ different mount, find the equivalent path under wherever Synology Drive placed
 `vicarius_drive` on that machine) and `command -v python3` or
 `ls /usr/bin/python3`, and confirm both resolve.
 Once a snapshot exists for that host, its `storage.mounts` field in
-`data/hosts/<hostname>/latest.json` also records what was mounted at the last run,
+`hosts/<hostname>/latest.json` also records what was mounted at the last run,
 though that record goes stale between weekly crons.
 
 To run it cold on a machine that has never run it:
@@ -298,20 +309,20 @@ Then run `bash install_schedule.sh` on that machine so the census repeats weekly
 Gotchas and troubleshooting: as of 2026-12-31 the census has not repeated on either
 host since 2026-08-17).
 
-Success check: after `collect.py`, `data/hosts/<hostname>/latest.json` exists and its
+Success check: after `collect.py`, `hosts/<hostname>/latest.json` exists in the data folder and its
 `collected_at` field matches the run time; `collect.py` also prints
 `[machine_census] <hostname> snapshot -> <path> (<N> apt, <N> snaps)` unless run with
-`--quiet`. After `report.py`, `data/DRIFT_REPORT.md` and `data/MACHINE_CONTEXT.md`
-exist and open with a `Generated` or `Refreshed` line carrying the current run's
+`--quiet`. After `report.py`, `DRIFT_REPORT.md` and `MACHINE_CONTEXT.md`
+exist in the data folder and open with a `Generated` or `Refreshed` line carrying the current run's
 timestamp; `report.py` prints `[machine_census] report over <N> host(s): <names> ->
-data/DRIFT_REPORT.md, data/MACHINE_CONTEXT.md` on success.
+<data folder>` on success.
 
 ## Provenance and links
 
 - Repo: `https://github.com/laurenkolinger/vicarius-machine-census`
 - Related studies: none. Machine Census is a platform utility and serves no TCRMP study.
 - Related modules: none directly. Every module author is an indirect reader of
-  `data/MACHINE_CONTEXT.md`, and any module can run `check_module_compat.py` against
+  `MACHINE_CONTEXT.md`, and any module can run `check_module_compat.py` against
   its own `runtime:` block.
 - Data-dictionary descriptors: [machine_census_snapshot](../../../_METADATA/dictionary/datasets/machine_census_snapshot.yaml),
   [machine_census_drift_report](../../../_METADATA/dictionary/datasets/machine_census_drift_report.yaml),

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Machine Census reporter: combined drift view + canonical machine context.
 
-Reads every data/hosts/<host>/latest.json (all machines sync theirs through
-Synology Drive) and writes data/DRIFT_REPORT.md and data/MACHINE_CONTEXT.md.
+Reads every hosts/<host>/latest.json in the census data folder (see
+resolve_data_dir) and writes DRIFT_REPORT.md and MACHINE_CONTEXT.md there.
 Single-host mode degrades gracefully and says it is awaiting the second host.
 """
 import glob, json, os, sys
@@ -11,8 +11,38 @@ from zoneinfo import ZoneInfo
 
 AST = ZoneInfo("America/St_Thomas")
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "data")
 STALE_DAYS = 10
+# Census output describes this machine's software, drives and user, and this
+# clone is a public repository, so the output lives in the module's data folder.
+DATA_ENV = "VICARIUS_MACHINE_CENSUS_DATA"
+DEFAULT_DATA_HOME = "/mnt/rip/vicarius_data/machine_census"
+STATE_HOME = "~/.local/state/vicarius"
+
+
+def resolve_data_dir(environ=None, data_home=None, state_home=None):
+    """Return the folder that holds hosts/ and the two reports; nothing is created.
+
+    Parameters:
+        environ: mapping to read DATA_ENV from; os.environ when None.
+        data_home: the module's data folder; DEFAULT_DATA_HOME when None.
+        state_home: this machine's state folder; STATE_HOME when None.
+    Returns:
+        DATA_ENV when it is set and not blank; else the data folder when its drive
+        exists on this machine; else <state home>/machine_census on this machine's
+        own disk, so a machine without the data drive still keeps its census.
+    """
+    environ = os.environ if environ is None else environ
+    wanted = str(environ.get(DATA_ENV, "")).strip()
+    if wanted:
+        return wanted
+    home = os.path.abspath(str(data_home or DEFAULT_DATA_HOME))
+    if os.path.isdir(os.path.dirname(home)):
+        return home
+    state = os.path.expanduser(str(state_home or STATE_HOME))
+    return os.path.join(state, "machine_census")
+
+
+DATA = resolve_data_dir()
 
 
 def load_hosts():
@@ -100,7 +130,8 @@ def machine_context(hosts):
     for k, v in conv.items():
         L.append(f"- {k.replace('_', ' ')}: {v}")
     L += ["- Before prescribing an install, check the per-host facts below and the",
-          "  full snapshots at modules/machine_census/github_repo/data/hosts/<host>/latest.json.",
+          f"  full snapshots at hosts/<host>/latest.json in the census data folder ({DATA_ENV},",
+          f"  default {DEFAULT_DATA_HOME}).",
           "- Validate a module's needs on both machines: run",
           "  `python3 modules/machine_census/github_repo/check_module_compat.py <module_dir>`.", ""]
     for h in names:
@@ -120,9 +151,10 @@ def main():
     if not hosts:
         print("[machine_census] no snapshots found; run collect.py first", file=sys.stderr)
         return 1
+    os.makedirs(DATA, exist_ok=True)
     open(os.path.join(DATA, "DRIFT_REPORT.md"), "w").write(drift_report(hosts))
     open(os.path.join(DATA, "MACHINE_CONTEXT.md"), "w").write(machine_context(hosts))
-    print(f"[machine_census] report over {len(hosts)} host(s): {', '.join(hosts)} -> data/DRIFT_REPORT.md, data/MACHINE_CONTEXT.md")
+    print(f"[machine_census] report over {len(hosts)} host(s): {', '.join(hosts)} -> {DATA}")
     return 0
 
 

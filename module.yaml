@@ -4,8 +4,8 @@
 # Read-only utility: weekly hardware/software census of every VICARIUS machine
 # (vicar-mainframe + dl), drift report between them, and the generated
 # MACHINE_CONTEXT.md that agents must read before installing anything or
-# authoring a module. Snapshots sync between machines through Synology Drive
-# because the whole module lives inside vicarius_drive.
+# authoring a module. Output goes to the module's data folder, never into this
+# public repository.
 # ==============================================================================
 
 name: "machine_census"
@@ -13,7 +13,7 @@ display_name: "Machine Census"           # Lauren, 2026-08-17
 tags: ["UTILITY"]                        # Lauren, 2026-08-17
 hidden: false
 hidden_reason: ""
-version: "1.1.0"
+version: "1.2.0"
 contract: 2
 description: "Weekly read-only inventory of each VICARIUS machine (packages, apps, GPUs, conda/R stacks, dock integration), NAS-synced per-host snapshots, a combined drift report, and the canonical MACHINE_CONTEXT.md that keeps agents installing to the right places on both machines."
 author: "Lauren K Olinger"
@@ -35,14 +35,14 @@ parameters: []
 # ------------------------------------------------------------------------------
 outputs:
   - dataset: "machine_census_snapshot"
-    path_template: "github_repo/data/hosts/{hostname}/latest.json"
+    path_template: "${data_root}/hosts/{hostname}/latest.json"
     eml: false
     notes: "Dated archive copies census_YYYY-MM-DD.json accumulate beside latest.json."
   - dataset: "machine_census_drift_report"
-    path_template: "github_repo/data/DRIFT_REPORT.md"
+    path_template: "${data_root}/DRIFT_REPORT.md"
     eml: false
   - dataset: "machine_census_context"
-    path_template: "github_repo/data/MACHINE_CONTEXT.md"
+    path_template: "${data_root}/MACHINE_CONTEXT.md"
     eml: false
     notes: "The install-location reference for module authors and agents; no rules file loads it, so a reader opens it by hand."
 
@@ -66,7 +66,7 @@ cli:
 ui:
   hide_input: true
   output_label: "Hosts folder"
-  output_help: "Type /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo/data/hosts, the only folder the drift report reads. Machine Census writes this machine's snapshot there, then rewrites DRIFT_REPORT.md and MACHINE_CONTEXT.md in its parent folder, data."
+  output_help: "Type /mnt/rip/vicarius_data/machine_census/hosts, the only folder the drift report reads. Machine Census writes this machine's snapshot there, then rewrites DRIFT_REPORT.md and MACHINE_CONTEXT.md in its parent folder. A folder inside the Machine Census repository is refused."
 
 schedule:
   cadence: "weekly"
@@ -97,9 +97,13 @@ needs:
   credentials: []
   gpu: "none"
 
-# The collector reads the running system and writes only inside this clone's
-# data/ folder, so it reads no path variable.
-locations: {}
+# The collector reads the running system and writes only to its data folder.
+locations:
+  data_root:
+    env: "VICARIUS_MACHINE_CENSUS_DATA"
+    default: "/mnt/rip/vicarius_data/machine_census"
+    kind: "data"
+    purpose: "Holds hosts/<hostname>/latest.json with dated copies, DRIFT_REPORT.md and MACHINE_CONTEXT.md. A machine without this drive uses ~/.local/state/vicarius/machine_census. Never inside the public repository."
 
 checks:
   quick: "/usr/bin/python3 -B tests/test_collect.py"

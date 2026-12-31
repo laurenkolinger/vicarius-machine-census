@@ -11,10 +11,13 @@ Reads the module's module.yaml optional `runtime:` block:
       conda_env: vicarius-tagfab        # named env must exist
       min_vram_mib: 24000               # each host needs one GPU this large
 
+Reads the snapshots in the census data folder (report.resolve_data_dir).
 Prints a per-host PASS/FAIL table; exits 1 on any FAIL. A module with no
 runtime block passes everywhere by definition (stdlib-only assumption).
 """
 import glob, json, os, re, sys
+
+import report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -75,7 +78,7 @@ def main():
         return 1
     rt = parse_runtime(yml)
     snaps = {json.load(open(p))["hostname"]: json.load(open(p))
-             for p in glob.glob(os.path.join(HERE, "data", "hosts", "*", "latest.json"))}
+             for p in glob.glob(os.path.join(report.DATA, "hosts", "*", "latest.json"))}
     if not snaps:
         print("FAIL: no census snapshots; run collect.py")
         return 1

@@ -5,3 +5,6 @@ env/
 *.egg-info/
 .DS_Store
 .pytest_cache/
+
+# Census output describes this machine; it goes to the data folder, never into this public repository.
+data/
