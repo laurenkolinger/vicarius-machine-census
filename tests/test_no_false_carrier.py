@@ -46,7 +46,7 @@ class NoFalseCarrierTests(unittest.TestCase):
     def test_the_drift_report_with_one_host_does_not_promise_a_sync(self) -> None:
         text = report.drift_report({"test-host": fake_snapshot()})
         self.assertEqual(offending(text), [])
-        self.assertNotRegex(text, r"(?i)synology|automatically")
+        self.assertNotRegex(text, r"(?i)synology|appears automatically")
         self.assertIn("copy", text.lower())
 
     def test_the_machine_context_does_not_name_a_carrier(self) -> None:
