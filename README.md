@@ -229,7 +229,7 @@ the snapshot records `"gpu": {"cards": "none", ...}`.
 
 ## Gotchas and troubleshooting
 
-- The weekly cron is not running. As of 2026-10-29 vicar-mainframe's crontab carries
+- The weekly cron is not running. As of 2026-12-31 vicar-mainframe's crontab carries
   no `# machine_census weekly` line, and both hosts' snapshots
   (`data/hosts/*/latest.json`, collected 2026-08-17 23:50 and 23:51 AST) and
   `data/DRIFT_REPORT.md` (generated 2026-08-17 23:52 AST) date from the first run, so
@@ -295,7 +295,7 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/machine_census/github_repo
 ```
 
 Then run `bash install_schedule.sh` on that machine so the census repeats weekly (see
-Gotchas and troubleshooting: as of 2026-10-29 the census has not repeated on either
+Gotchas and troubleshooting: as of 2026-12-31 the census has not repeated on either
 host since 2026-08-17).
 
 Success check: after `collect.py`, `data/hosts/<hostname>/latest.json` exists and its
